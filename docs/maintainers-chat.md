@@ -164,8 +164,9 @@ periodic re-add of every wanted address. The LIDL says an add naming only
 current members "does nothing and succeeds". In libchat, a re-add resolves
 installations per account, so it picks up the new one.
 
-That second half comes from reading `group_add_participants`. It has not been
-seen working live (see "Not verified" below). An add takes about 2 minutes to
+That second half comes from reading `group_add_participants`, and it was
+confirmed in the live run below: a restarted installation was re-invited by the
+other delegate's refresh. An add takes about 2 minutes to
 apply, and only one pending add per installation is allowed. After issuing an
 add, the loop treats it as in flight for 4 minutes. An "earlier add is still
 pending" refusal counts as in flight too, which covers an add issued by
@@ -201,8 +202,10 @@ is an environment variable rather than a setting because it is for testing.
   `ui-qml-backend` template, which is a different, Qt-typed surface. Moving to
   0.4.x is the "stack bump" described in `CLAUDE.md` (scaffold, Basecamp pin,
   lgpm and builder move as one set). There is no scaffold release for
-  Basecamp 0.4 yet. **Not verified:** that 0.3.0-built modules load in
-  Basecamp 0.4.2. `chat_module` 0.4.1 itself is built with builder 0.3.1.
+  Basecamp 0.4 yet. The builder 0.3.0 portable package loaded and ran beside
+  `chat_module` 0.4.1 under `logosctl` 0.4.0 (see the live run below).
+  Basecamp 0.4.2 itself was not tried. `chat_module` 0.4.1 itself is built
+  with builder 0.3.1.
 
 ## Out of scope for this iteration
 
@@ -222,10 +225,46 @@ is an environment variable rather than a setting because it is for testing.
 - **Multiple installations per delegate.** A DID holds one address. If a
   delegate publishes from a second machine, that address replaces the first.
 
+## The live two-instance run
+
+The reconcile loop was run end to end once, on 2026-12-18. Two `logosctl`
+0.4.0 sessions on one machine, each with its own `HOME` and `RAD_HOME`, used
+`RADICLE_CHAT_DELIVERY_PRESET=logos.dev`. Both had the same packages installed:
+`rln_lez_module` 6.3.0, `membership_allocation_client_module` 0.3.3,
+`rln_module` 0.20.0, the released `delivery_module` 0.4.1 and `chat_module`
+0.4.1, and this branch's portable `radicle` package. The two Radicle homes came
+from `cargo test --test chat_payload -- --ignored live_fixture` with
+`CHAT_LIVE_FIXTURE=<dir>`: one repository with A and B as delegates. There was
+no Radicle node, so `git fetch` of the other delegate's
+`refs/namespaces/<nid>/*` between the two storages stood in for replication.
+Every call below is `logosctl call radicle <method> str:<rid> …`.
+
+1. On A: `chatState` went `offline`, then `needAddress`. `chatPublishAddress`
+   opened revision 1, which stayed pending because it needs 2 of 2 delegates.
+   The next pass went `creating`, then `ready`. It created the group and
+   recorded its `convo_id`, redacting A's own pending revision and replacing
+   it with one that carries both the address and the group.
+2. On B, after fetching A's namespace: `needAddress`. B already saw A's
+   pending address and the group. `chatPublishAddress` moved B to
+   `waitingInvite`. **B did not create a group.**
+3. On A, after fetching B's namespace: `inviting`. A added B, and
+   `chatAcceptRevision` adopted B's chat-only revision. A's own sibling
+   revision was redacted.
+4. About 2 min later, both were `ready` with the same `convo_id`. Messages
+   went both ways, and each side attributed the other's message to the right
+   DID.
+5. B's daemon was restarted. B went to `reinviteNeeded` while A stayed
+   `ready`. A's roster still listed B's account address, which is the reason
+   for row 11. When A's 10-minute refresh came due, A went to `inviting`, and
+   about 2 min later both were `ready`. B's message after the restart reached
+   A.
+
 ## Not verified
 
-- A live run of two installations against a real delivery network. The
-  orchestrator is tested against fakes only. See the final report on the
-  `feat/maintainers-chat` branch for why the headless run was not done.
-- That the row-11 re-add brings a restarted installation back (see above).
-- Loading in Basecamp 0.4.2 (see Build).
+- Basecamp itself: the view was component-tested and built, not driven in a
+  running Basecamp. The live run above is headless.
+- The `logos.test` fleet with RLN. The live run used `logos.dev`.
+- A third delegate, a forged statement on the wire, and two delegates creating
+  a group at the same moment. These are covered by unit tests only.
+- Loading in Basecamp 0.4.2 (see Build). The builder 0.3.0 package did load
+  and run in `logosctl` 0.4.0.
