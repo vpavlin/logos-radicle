@@ -189,5 +189,45 @@ Item {
             tab.acceptRevision(rep.itemAt(target).modelData.revision);
             verify(root.calls.indexOf("chatAcceptRevision:rad:A,r-other") >= 0);
         }
+
+        function test_enter_sends_and_shift_enter_adds_a_line() {
+            tab.rid = "rad:A";
+            tab.active = true;
+            var draft = findChild(tab, "chatDraft");
+            verify(draft);
+            draft.forceActiveFocus();
+            tab.draftText = "first line";
+            draft.cursorPosition = draft.length;
+            keyClick(Qt.Key_Return, Qt.ShiftModifier);
+            compare(root.sent.length, 0, "Shift+Enter does not send");
+            verify(tab.draftText.indexOf("\n") > 0, "Shift+Enter adds a line");
+            keyClick(Qt.Key_Return);
+            compare(root.sent.length, 1, "Enter sends");
+            compare(tab.draftText, "");
+        }
+
+        function test_names_prefer_aliases_over_key_ids() {
+            tab.aliases = { "did:key:z6MkwVDfCg9LbbY6xjH3EZk8YSFQZujV5Y4y1ZWeER9tDiN3": "franck" };
+            compare(tab.nameOf("did:key:z6MkwVDfCg9LbbY6xjH3EZk8YSFQZujV5Y4y1ZWeER9tDiN3"), "franck");
+            // No alias: the shared did:key: prefix is dropped, both ends kept.
+            compare(tab.nameOf("did:key:z6MkvDqGT54cXesYGvABpF1UapVNwjCqRcafi4Px6Thv5T3Z"), "z6Mkv…hv5T3Z");
+            tab.aliases = ({});
+        }
+
+        function test_a_failed_send_says_what_failed() {
+            root.failSend = true;
+            tab.rid = "rad:A";
+            tab.active = true;
+            tab.draftText = "keep me";
+            tab.send();
+            verify(tab.errorText().indexOf("Couldn't send") === 0);
+        }
+
+        function test_every_waiting_state_has_a_heading() {
+            var names = ["unavailable", "notDelegate", "offline", "needAddress", "creating",
+                         "waitingInvite", "reinviteNeeded", "inviting"];
+            for (var i = 0; i < names.length; ++i)
+                verify(tab.bannerTitle({ state: names[i] }).length > 0, names[i]);
+        }
     }
 }
