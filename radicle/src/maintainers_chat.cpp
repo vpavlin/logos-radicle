@@ -301,6 +301,12 @@ std::string MaintainersChat::state(const std::string& rid, const SourceFacts& sr
     out["delegatesWithoutAddress"] = without;
     out["rejected"] = rec.value("rejected", json::array());
     out["pendingRevisions"] = rec.value("pending", json::array());
+    // Display names only; keep just string values (the record is untrusted input).
+    json aliases = json::object();
+    if (auto a = rec.find("aliases"); a != rec.end() && a->is_object())
+        for (auto it = a->begin(); it != a->end(); ++it)
+            if (it.value().is_string()) aliases[it.key()] = it.value();
+    out["aliases"] = aliases;
 
     json msgs = json::array();
     if (f.chatAvailable && f.held) {

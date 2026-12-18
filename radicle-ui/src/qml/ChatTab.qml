@@ -218,12 +218,20 @@ Item {
     /// Alias when known, else the short key id.
     function nameOf(did) {
         if (!did) return "unknown";
+        var a = aliasOf(did);
+        return a ? a : shortId(did);
+    }
+
+    /// The view's `aliases` (seed API) first, then the core's (local node db).
+    function aliasOf(did) {
+        if (!did) return "";
         var a = aliases ? aliases[did] : undefined;
-        return a ? String(a) : shortId(did);
+        if (!a && st && st.aliases) a = st.aliases[did];
+        return a ? String(a) : "";
     }
 
     function hasAlias(did) {
-        return !!(did && aliases && aliases[did]);
+        return aliasOf(did) !== "";
     }
 
     function senderOf(m) {

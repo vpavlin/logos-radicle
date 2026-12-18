@@ -385,6 +385,8 @@ fn a_published_address_and_group_read_back_verified() {
     );
     assert_eq!(after["group"]["convoId"], json!("convo-xyz"));
     assert_eq!(after["group"]["by"], json!(me));
+    // Our own name comes from config.json, keyed by our DID.
+    assert_eq!(after["aliases"][&me], json!("tester"), "{after}");
 
     // The project payload survived the edit untouched.
     let repo = parse(&radicle_local_ffi::local::get_repo(&home, &rid));

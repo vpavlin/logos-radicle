@@ -468,7 +468,7 @@ fn read_record(
 /// The repository's chat record as this client may act on it.
 ///
 /// -> `{"rid","name","delegates":["did:key:…"],"majority":n,"self":"did:key:…"|"",
-///      "isDelegate":bool,"members":[{"did","chat","at"}],
+///      "isDelegate":bool,"members":[{"did","chat","at"}],"aliases":{"did:key:…":"name"},
 ///      "group":{"convoId","by","at"}|null,"rejected":[{"what","reason"}],
 ///      "pending":[{"revision","title","author","mine","chatOnly",
 ///                  "acceptedByMe","accepted","needed"}]}`
@@ -530,7 +530,53 @@ fn get_chat_record_inner(
         json!(me.is_some_and(|d| rec.delegates.contains(&d))),
     );
     o.insert("pending".into(), Value::Array(rec.pending));
+    o.insert(
+        "aliases".into(),
+        Value::Object(delegate_aliases(home, &rec.delegates, me)),
+    );
     Ok(out)
+}
+
+/// `{"did:key:…": "alias"}` for the delegates this node knows a name for.
+///
+/// Names are display only, never identity: the chat roster is keyed by DID.
+/// Our own alias comes from `config.json`; others' from what this node has
+/// seen, the same order `Profile::aliases()` uses: `policies.db` (a name the
+/// user gave when following) and then `node.db` (names nodes announce).
+/// Every source is optional; a missing or unreadable one just yields no name.
+fn delegate_aliases(home: &str, delegates: &[Did], me: Option<Did>) -> Map<String, Value> {
+    use radicle::node::AliasStore as _;
+    let mut out = Map::new();
+    if home.is_empty() {
+        return out;
+    }
+    let root = std::path::Path::new(home);
+    let node_dir = root.join("node");
+    let policies =
+        radicle::node::policy::store::Store::reader(node_dir.join(radicle::node::POLICIES_DB_FILE))
+            .ok();
+    let db_path = node_dir.join(radicle::node::NODE_DB_FILE);
+    let db = if db_path.exists() {
+        radicle::node::Database::reader(db_path, Default::default()).ok()
+    } else {
+        None
+    };
+    let own = radicle::profile::Config::load(&root.join("config.json"))
+        .ok()
+        .map(|c| c.alias().to_string());
+    for did in delegates {
+        let name = if Some(*did) == me {
+            own.clone()
+        } else {
+            None
+        }
+        .or_else(|| policies.as_ref().and_then(|p| p.alias(did)).map(|a| a.to_string()))
+        .or_else(|| db.as_ref().and_then(|d| d.alias(did)).map(|a| a.to_string()));
+        if let Some(n) = name.filter(|n| !n.trim().is_empty()) {
+            out.insert(did.to_string(), Value::String(n));
+        }
+    }
+    out
 }
 
 /// Publish this node's chat address for `rid`, signed by its Radicle key, as a

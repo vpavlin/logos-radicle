@@ -217,6 +217,19 @@ Item {
             tab.aliases = ({});
         }
 
+        function test_core_aliases_fill_in_for_local_mode() {
+            var a = "did:key:z6MkwVDfCg9LbbY6xjH3EZk8YSFQZujV5Y4y1ZWeER9tDiN3";
+            var b = "did:key:z6MkvDqGT54cXesYGvABpF1UapVNwjCqRcafi4Px6Thv5T3Z";
+            var saved = tab.st;
+            tab.aliases = ({});
+            tab.st = { aliases: { [a]: "franck", [b]: "vpavlin" } };
+            compare(tab.nameOf(a), "franck", "the core's alias is used when the view has none");
+            tab.aliases = { [b]: "vaclav" };
+            compare(tab.nameOf(b), "vaclav", "the view's alias wins over the core's");
+            tab.aliases = ({});
+            tab.st = saved;
+        }
+
         function test_a_failed_send_says_what_failed() {
             root.failSend = true;
             tab.rid = "rad:A";
