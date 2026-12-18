@@ -120,6 +120,9 @@ Item {
             var button = findChild(tab, "chatPublishButton");
             verify(button);
             tryVerify(function () { return button.width > 0 && button.parent.visible; });
+            // The card lays out its wrapped text first; click once it has
+            // settled, or the click can land where the button used to be.
+            waitForRendering(tab);
             mouseClick(button);
             verify(root.calls.indexOf("chatPublishAddress:rad:B") >= 0);
             compare(tab.stateName, "ready", "re-polled after publishing");

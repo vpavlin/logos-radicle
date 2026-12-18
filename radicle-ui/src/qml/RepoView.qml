@@ -571,6 +571,16 @@ Item {
                 objectName: "chatTab"
                 rid: page.rid
                 active: page.active && page.tab === page.chatIndex && !page.showingDetail
+                // Names for delegates where the repo payload carries them (the
+                // seed API's `{id, alias}`; the local reader has ids only, so
+                // Local mode still shows short key ids until the core adds aliases).
+                aliases: {
+                    var m = {};
+                    var ds = page.repo && page.repo.delegates ? page.repo.delegates : [];
+                    for (var i = 0; i < ds.length; ++i)
+                        if (ds[i] && ds[i].id && ds[i].alias) m[ds[i].id] = ds[i].alias;
+                    return m;
+                }
                 invoke: function (method, args, cb) {
                     if (page.app) page.app.callSettings(method, args, cb);
                 }
