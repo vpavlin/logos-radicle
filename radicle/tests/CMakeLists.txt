@@ -101,6 +101,11 @@ logos_test(
         ../src/embedded_node.cpp
         ../src/node_config.cpp
         ../src/settings_store.cpp
+        ../src/chat_reconcile.cpp
+        ../src/maintainers_chat.cpp
+        # Stands in for chat_port_logos.cpp, which needs the generated
+        # logos_sdk.h that only the plugin build produces.
+        ../src/chat_port_unavailable.cpp
         # Not just an incidental link target: test_http_client.cpp exercises
         # this file's pure isGenuineTimeout()/applyHttpOutcome() directly.
         # It also stays linked for SeedClient, which references httpGet as
@@ -116,6 +121,7 @@ logos_test(
         test_local_reader.cpp
         test_local_writer.cpp
         test_settings_store.cpp
+        test_chat_reconcile.cpp
     EXTRA_INCLUDES
         ../src
 )

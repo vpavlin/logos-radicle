@@ -5,9 +5,12 @@
 // put the node's boundary in the dependency graph of every file that reads the
 // module's contract.
 #include "embedded_node.h"
+#include "chat_port.h"
 
 #include <nlohmann/json.hpp>
 
+#include <chrono>
+#include <cstdlib>
 #include <utility>
 
 namespace {
@@ -1130,4 +1133,90 @@ std::string RadicleImpl::localCreateIssue(const std::string& rid, const std::str
 {
     if (!m_local.available()) return localUnavailable(m_local);
     return m_localWriter.createIssue(rid, title, description);
+}
+
+
+// ===========================================================================
+// Maintainers chat
+// ===========================================================================
+
+radicle::chat::MaintainersChat& RadicleImpl::chat()
+{
+    // Built on first use, not in the constructor: the record port and the
+    // event pointer refer to this instance, so building it before the
+    // instance has settled (the test factory returns one by value) would
+    // leave them pointing at a moved-from object. It is also the first
+    // moment chat_module may be called at all - calls made during load,
+    // onContextReady() included, are refused by the host.
+    if (m_chat)
+        return *m_chat;
+    m_chatPort = radicle::chat::makeChatPort(*this, &m_chatEvents);
+    radicle::chat::RecordPort record;
+    record.get = [this](const std::string& rid, int64_t now, const std::string& seen) {
+        return m_localReader.getChatRecord(rid, now, seen);
+    };
+    record.publish = [this](const std::string& rid, const std::string& chat, int64_t now) {
+        return m_localWriter.publishChatAddress(rid, chat, now);
+    };
+    record.recordGroup = [this](const std::string& rid, const std::string& convo, int64_t now) {
+        return m_localWriter.recordChatGroup(rid, convo, now, false);
+    };
+    record.accept = [this](const std::string& rid, const std::string& rev, int64_t now) {
+        return m_localWriter.acceptChatRevision(rid, rev, now);
+    };
+    // High-water marks of accepted chat statements live beside the settings
+    // file, so they are per Basecamp profile like everything else here.
+    std::string seenPath;
+    const std::string& settingsPath = m_settings.path();
+    if (const auto slash = settingsPath.rfind('/'); slash != std::string::npos)
+        seenPath = settingsPath.substr(0, slash) + "/chat-seen.json";
+    m_chat = std::make_unique<radicle::chat::MaintainersChat>(
+        *m_chatPort, std::move(record),
+        [] {
+            return static_cast<int64_t>(
+                std::chrono::duration_cast<std::chrono::milliseconds>(
+                    std::chrono::system_clock::now().time_since_epoch())
+                    .count());
+        },
+        seenPath);
+    // Which network chat_module's node joins when this module is the first to
+    // init it. Empty means chat_module's default (logos.test); a headless test
+    // sets logos.dev, which needs no RLN membership. Ignored when the Chat app
+    // (or anything else) already initialised chat_module.
+    if (const char* preset = std::getenv("RADICLE_CHAT_DELIVERY_PRESET"))
+        m_chat->setPreset(preset);
+    m_chatEvents = m_chat.get();
+    return *m_chat;
+}
+
+radicle::chat::SourceFacts RadicleImpl::chatSource()
+{
+    radicle::chat::SourceFacts src;
+    const auto mode = m_settings.get(radicle::SettingsStore::kKeyMode);
+    src.localSource = mode == "local" && m_local.available();
+    if (src.localSource) {
+        const auto cap = radicle::writeCapabilityFrom(m_localWriter.canWrite());
+        src.canSign = cap["canWrite"].get<bool>();
+    }
+    return src;
+}
+
+std::string RadicleImpl::chatState(const std::string& rid)
+{
+    return chat().state(rid, chatSource());
+}
+
+std::string RadicleImpl::chatPublishAddress(const std::string& rid)
+{
+    return chat().publishAddress(rid, chatSource());
+}
+
+std::string RadicleImpl::chatAcceptRevision(const std::string& rid, const std::string& revision)
+{
+    return chat().acceptRevision(rid, revision, chatSource());
+}
+
+std::string RadicleImpl::chatSend(const std::string& rid, const std::string& text)
+{
+    return chat().send(rid, text);
 }

@@ -56,4 +56,26 @@ std::string LocalWriter::createIssue(const std::string& rid, const std::string& 
                                            description.c_str()));
 }
 
+std::string LocalWriter::publishChatAddress(const std::string& rid, const std::string& chat,
+                                            int64_t nowMs)
+{
+    return take(radicle_local_publish_chat_address(m_home.c_str(), m_socket.c_str(),
+                                                   rid.c_str(), chat.c_str(), nowMs));
+}
+
+std::string LocalWriter::recordChatGroup(const std::string& rid, const std::string& convoId,
+                                         int64_t nowMs, bool replace)
+{
+    return take(radicle_local_record_chat_group(m_home.c_str(), m_socket.c_str(),
+                                                rid.c_str(), convoId.c_str(), nowMs,
+                                                replace ? 1 : 0));
+}
+
+std::string LocalWriter::acceptChatRevision(const std::string& rid,
+                                            const std::string& revision, int64_t nowMs)
+{
+    return take(radicle_local_accept_chat_revision(m_home.c_str(), m_socket.c_str(),
+                                                   rid.c_str(), revision.c_str(), nowMs));
+}
+
 } // namespace radicle

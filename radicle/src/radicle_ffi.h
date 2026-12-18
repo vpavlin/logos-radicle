@@ -100,6 +100,36 @@ char* radicle_local_comment_on_issue(const char* home, const char* socket,
                                      const char* rid, const char* id,
                                      const char* body);
 
+/// The repository's `xyz.logos.chat` identity-document record, verified.
+/// `seen_json` = {"<did>"|"group": <at ms>} high-water marks (rollback guard).
+///
+/// -> {"rid","delegates":[did],"self":did|"","isDelegate":bool,
+///     "name","majority":n,"members":[{"did","chat","at"}],
+///     "group":{"convoId","by","at"}|null,"rejected":[{"what","reason"}],
+///     "pending":[{"revision","title","author","mine","chatOnly",
+///                 "acceptedByMe","accepted","needed"}]}
+char* radicle_local_get_chat_record(const char* home, const char* rid,
+                                    int64_t now_ms, const char* seen_json);
+
+/// Publishes this node's chat address for `rid` as a signed identity revision.
+/// -> {"revision","adopted":bool,"announced":bool[,"announceError"]}
+///    | {"unchanged":true,"adopted":true}
+char* radicle_local_publish_chat_address(const char* home, const char* socket,
+                                         const char* rid, const char* chat,
+                                         int64_t now_ms);
+
+/// Records `convo_id` as `rid`'s maintainers group (replace=0 refuses to
+/// overwrite an existing record). Same reply shape as publish.
+char* radicle_local_record_chat_group(const char* home, const char* socket,
+                                      const char* rid, const char* convo_id,
+                                      int64_t now_ms, int32_t replace);
+
+/// Accepts another delegate's pending revision that changes only the chat
+/// record. Same reply shape as publish.
+char* radicle_local_accept_chat_revision(const char* home, const char* socket,
+                                         const char* rid, const char* revision,
+                                         int64_t now_ms);
+
 /// Opens a new issue. `description` becomes its root comment.
 ///
 /// -> {"id":"<issue id>","announced":bool[,"announceError":"…"]}

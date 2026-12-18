@@ -781,6 +781,87 @@ fn the_node_config_and_seeding_entry_points_are_guarded_too() {
 /// the C++ `take()` helper calls it on every reply, and a crash here would be
 /// a crash on the happy path.
 #[test]
+fn the_chat_record_entry_points_are_guarded_too() {
+    let traversal = c("../../../../etc");
+    let junk = c("not-a-rid");
+    for (label, out) in [
+        (
+            "get_chat_record(traversal home, junk rid)",
+            call(|| unsafe {
+                radicle_local_ffi::radicle_local_get_chat_record(
+                    traversal.as_ptr(),
+                    junk.as_ptr(),
+                    0,
+                    junk.as_ptr(),
+                )
+            }),
+        ),
+        (
+            "get_chat_record(all NULL)",
+            call(|| unsafe {
+                radicle_local_ffi::radicle_local_get_chat_record(
+                    std::ptr::null(),
+                    std::ptr::null(),
+                    i64::MIN,
+                    std::ptr::null(),
+                )
+            }),
+        ),
+        (
+            "publish_chat_address(all NULL)",
+            call(|| unsafe {
+                radicle_local_ffi::radicle_local_publish_chat_address(
+                    std::ptr::null(),
+                    std::ptr::null(),
+                    std::ptr::null(),
+                    std::ptr::null(),
+                    i64::MAX,
+                )
+            }),
+        ),
+        (
+            "publish_chat_address(traversal)",
+            call(|| unsafe {
+                radicle_local_ffi::radicle_local_publish_chat_address(
+                    traversal.as_ptr(),
+                    traversal.as_ptr(),
+                    traversal.as_ptr(),
+                    junk.as_ptr(),
+                    0,
+                )
+            }),
+        ),
+        (
+            "accept_chat_revision(all NULL)",
+            call(|| unsafe {
+                radicle_local_ffi::radicle_local_accept_chat_revision(
+                    std::ptr::null(),
+                    std::ptr::null(),
+                    std::ptr::null(),
+                    std::ptr::null(),
+                    0,
+                )
+            }),
+        ),
+        (
+            "record_chat_group(all NULL)",
+            call(|| unsafe {
+                radicle_local_ffi::radicle_local_record_chat_group(
+                    std::ptr::null(),
+                    std::ptr::null(),
+                    std::ptr::null(),
+                    std::ptr::null(),
+                    0,
+                    1,
+                )
+            }),
+        ),
+    ] {
+        assert_is_error_json(label, &out);
+    }
+}
+
+#[test]
 fn freeing_null_is_a_noop() {
     unsafe { radicle_local_ffi::radicle_free_string(std::ptr::null_mut()) };
 }

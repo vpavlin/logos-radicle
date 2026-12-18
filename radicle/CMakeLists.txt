@@ -67,6 +67,15 @@ logos_module(
         src/node_config.cpp
         src/settings_store.h
         src/settings_store.cpp
+        src/chat_reconcile.h
+        src/chat_reconcile.cpp
+        src/maintainers_chat.h
+        src/maintainers_chat.cpp
+        src/chat_port.h
+        # The real chat_module port: plugin only, because it includes the
+        # generated logos_sdk.h. tests/CMakeLists.txt links
+        # chat_port_unavailable.cpp in its place.
+        src/chat_port_logos.cpp
         src/radicle_ffi.h
     FIND_PACKAGES
         Qt6Network

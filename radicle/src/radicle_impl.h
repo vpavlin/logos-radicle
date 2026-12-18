@@ -1,11 +1,13 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include "local_reader.h"
 #include "local_store.h"
 #include "local_writer.h"
 #include "logos_module_context.h"
+#include "maintainers_chat.h"
 #include "node_config.h"
 #include "seed_client.h"
 #include "settings_store.h"
@@ -776,6 +778,64 @@ public:
     std::string localCreateIssue(const std::string& rid, const std::string& title,
                                  const std::string& description);
 
+    // ======================================================================
+    // MAINTAINERS CHAT (Logos Chat, via chat_module)
+    //
+    // The delegates of a repository chat in one MLS group. Each delegate's
+    // chat address and the group's convo id live in the repository's identity
+    // document under `xyz.logos.chat`, each entry signed by the delegate's
+    // Radicle key. Design: docs/maintainers-chat.md.
+    //
+    // Local source only: the identity document is read from, and written to,
+    // the user's own Radicle home with its signing key. In Explore every call
+    // answers state "unavailable" rather than an error, so a view can render
+    // the panel's empty state without branching on the source.
+    // ======================================================================
+
+    /**
+     * One pass of the reconcile loop for `rid`, and the chat panel's state.
+     * The view polls this while the panel is open; each pass may create the
+     * group (when none is recorded and this node is a delegate), record it,
+     * or invite missing delegates - never more than one of those.
+     *
+     * -> {"rid","state":"unavailable"|"notDelegate"|"offline"|"needAddress"|
+     *     "creating"|"waitingInvite"|"reinviteNeeded"|"inviting"|"ready",
+     *     "reason","convoId","myAddress","myPublished","self","deliveryState",
+     *     "canPublish":bool,"lastError",
+     *     "members":[{"did","chat","self","inGroup","pending"}],
+     *     "delegatesWithoutAddress":["did:key:..."],
+     *     "rejected":[{"what","reason"}],
+     *     "pendingRevisions":[{"revision","title","author","mine","chatOnly",
+     *                          "acceptedByMe","accepted","needed"}],
+     *     "messages":[{"fromSelf","content","timestampMs","sender","senderDid",
+     *                  "delivered"}]}
+     */
+    std::string chatState(const std::string& rid);
+
+    /**
+     * Publish this installation's chat address to `rid`'s identity document,
+     * signed by the local Radicle key, as an identity revision. With two or
+     * more delegates the revision waits for a majority to accept it; the
+     * signed entry already counts for every client that has fetched it.
+     *
+     * -> {"revision","adopted":bool,"announced":bool[,"announceError"]}
+     *    | {"unchanged":true} | {"error"}
+     */
+    std::string chatPublishAddress(const std::string& rid);
+
+    /**
+     * Accept another delegate's pending identity revision - only one that
+     * changes nothing but the chat record, with every entry verifying.
+     * -> same shape as chatPublishAddress.
+     */
+    std::string chatAcceptRevision(const std::string& rid, const std::string& revision);
+
+    /**
+     * Send `text` (plain text) to `rid`'s maintainers group.
+     * -> {"sent":true} | {"error"}
+     */
+    std::string chatSend(const std::string& rid, const std::string& text);
+
 logos_events:
     /// The active remote seed changed (or was re-validated).
     void remoteSeedChanged(const std::string& seedUrl);
@@ -929,4 +989,15 @@ private:
     // socket — both are files under the home, edited with the node running or
     // stopped. See `node_config.h`.
     radicle::NodeConfig m_nodeConfig;
+
+    // Maintainers chat. Declared after the stores because its record port
+    // calls m_localReader/m_localWriter at call time (never captured by
+    // value), so a settings change that rebuilds them is picked up at once.
+    // m_chatEvents is what chat_module's event callbacks reach the reconcile
+    // state through; see chat_port.h.
+    radicle::chat::SourceFacts chatSource();
+    radicle::chat::MaintainersChat& chat();
+    radicle::chat::MaintainersChat* m_chatEvents = nullptr;
+    std::unique_ptr<radicle::chat::ChatPort> m_chatPort;
+    std::unique_ptr<radicle::chat::MaintainersChat> m_chat;
 };

@@ -8,6 +8,7 @@
 //! heap-owned string out, freed by `radicle_free_string`. Keeping the split
 //! means the logic is testable without touching raw pointers at all.
 
+pub mod chatdoc;
 pub mod cobs;
 pub mod cobwrite;
 pub mod env;
@@ -306,6 +307,96 @@ pub unsafe extern "C" fn radicle_local_comment_on_issue(
         read_str(body),
     );
     guarded(move || cobwrite::comment_on_issue(&home, &socket, &rid, &id, &body))
+}
+
+/// The repository's `xyz.logos.chat` record, verified: which delegates have a
+/// signed chat address, and which group is the maintainers' group. Read-only;
+/// needs no signer. `seen_json` is `{"<did>"|"group": <at ms>}`, the newest
+/// statements this client already accepted (rollback protection). See
+/// `chatdoc::get_chat_record`.
+///
+/// # Safety
+/// `home`, `rid`, `seen_json` must each be NULL or a valid NUL-terminated
+/// UTF-8 C string.
+#[no_mangle]
+pub unsafe extern "C" fn radicle_local_get_chat_record(
+    home: *const c_char,
+    rid: *const c_char,
+    now_ms: i64,
+    seen_json: *const c_char,
+) -> *mut c_char {
+    let (home, rid, seen) = (read_str(home), read_str(rid), read_str(seen_json));
+    guarded(move || chatdoc::get_chat_record(&home, &rid, now_ms, &seen))
+}
+
+/// Publish this node's Logos Chat address for `rid`, signed by its Radicle
+/// key, as an identity revision. See `chatdoc::publish_address`.
+///
+/// # Safety
+/// `home`, `socket`, `rid`, `chat` must each be NULL or a valid
+/// NUL-terminated UTF-8 C string.
+#[no_mangle]
+pub unsafe extern "C" fn radicle_local_publish_chat_address(
+    home: *const c_char,
+    socket: *const c_char,
+    rid: *const c_char,
+    chat: *const c_char,
+    now_ms: i64,
+) -> *mut c_char {
+    let (home, socket, rid, chat) = (
+        read_str(home),
+        read_str(socket),
+        read_str(rid),
+        read_str(chat),
+    );
+    guarded(move || chatdoc::publish_address(&home, &socket, &rid, &chat, now_ms))
+}
+
+/// Record `convo_id` as `rid`'s maintainers group. `replace` = 0 refuses to
+/// overwrite a group that is already recorded. See `chatdoc::record_group`.
+///
+/// # Safety
+/// `home`, `socket`, `rid`, `convo_id` must each be NULL or a valid
+/// NUL-terminated UTF-8 C string.
+#[no_mangle]
+pub unsafe extern "C" fn radicle_local_record_chat_group(
+    home: *const c_char,
+    socket: *const c_char,
+    rid: *const c_char,
+    convo_id: *const c_char,
+    now_ms: i64,
+    replace: i32,
+) -> *mut c_char {
+    let (home, socket, rid, convo) = (
+        read_str(home),
+        read_str(socket),
+        read_str(rid),
+        read_str(convo_id),
+    );
+    guarded(move || chatdoc::record_group(&home, &socket, &rid, &convo, now_ms, replace != 0))
+}
+
+/// Accept another delegate's pending identity revision, if it changes only the
+/// chat record and every entry in it verifies. See `chatdoc::accept_revision`.
+///
+/// # Safety
+/// `home`, `socket`, `rid`, `revision` must each be NULL or a valid
+/// NUL-terminated UTF-8 C string.
+#[no_mangle]
+pub unsafe extern "C" fn radicle_local_accept_chat_revision(
+    home: *const c_char,
+    socket: *const c_char,
+    rid: *const c_char,
+    revision: *const c_char,
+    now_ms: i64,
+) -> *mut c_char {
+    let (home, socket, rid, revision) = (
+        read_str(home),
+        read_str(socket),
+        read_str(rid),
+        read_str(revision),
+    );
+    guarded(move || chatdoc::accept_revision(&home, &socket, &rid, &revision, now_ms))
 }
 
 /// Open a new issue. `description` becomes its root comment.

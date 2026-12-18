@@ -2810,3 +2810,22 @@ LOGOS_TEST(a_node_configuration_key_is_not_a_module_setting)
         LOGOS_ASSERT_CONTAINS(reply["error"].get<std::string>(), std::string(key));
     }
 }
+
+// Maintainers chat through the module's own API. Explore (the default) has no
+// identity document to read or sign, and the unit-test build links a
+// chat_module that is never reachable; either way the panel gets a state to
+// render, never an error object.
+LOGOS_TEST(chat_state_in_explore_is_unavailable_not_an_error)
+{
+    auto impl = makeRadicleImpl();
+    const auto j = nlohmann::json::parse(impl.chatState("rad:z3gqcJUoA1n9HaHKufZs5FCSGazv5"));
+    LOGOS_ASSERT_FALSE(j.contains("error"));
+    LOGOS_ASSERT_EQ(j.value("state", ""), std::string("unavailable"));
+    LOGOS_ASSERT_FALSE(j.value("reason", "").empty());
+    const auto pub = nlohmann::json::parse(
+        impl.chatPublishAddress("rad:z3gqcJUoA1n9HaHKufZs5FCSGazv5"));
+    LOGOS_ASSERT_TRUE(pub.contains("error"));
+    const auto sent = nlohmann::json::parse(
+        impl.chatSend("rad:z3gqcJUoA1n9HaHKufZs5FCSGazv5", "hi"));
+    LOGOS_ASSERT_TRUE(sent.contains("error"));
+}

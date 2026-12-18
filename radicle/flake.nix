@@ -14,9 +14,12 @@
     # builder's own rustPlatform then compiles, so there is no risk of the two
     # nixpkgs' libc or OpenSSL meeting.
     nixpkgs-fetch.url = "github:NixOS/nixpkgs/nixos-25.11";
+
+    chat_module.url = "github:logos-co/logos-chat-module/v0.4.1";
+    logos-delivery-module.follows = "chat_module/logos-delivery-module";
   };
 
-  outputs = inputs@{ logos-module-builder, nixpkgs-fetch, ... }:
+  outputs = inputs@{ logos-module-builder, nixpkgs-fetch, logos-delivery-module, ... }:
     let
       # The builder's own pinned nixpkgs, reached through its inputs rather
       # than declared separately: the Rust staticlib is linked into the plugin
@@ -202,7 +205,7 @@
     logos-module-builder.lib.mkLogosModule {
       src = ./.;
       configFile = ./metadata.json;
-      flakeInputs = inputs;
+      flakeInputs = { delivery_module = logos-delivery-module; } // inputs;
       # Keyed by the `name` of the `nix.external_libraries` entry in
       # metadata.json — that entry is what makes the builder resolve this at
       # all, so the two must keep the same spelling.

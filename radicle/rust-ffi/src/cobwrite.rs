@@ -52,7 +52,7 @@ use crate::local::{error, open_storage, parse_rid};
 /// not have one. It returns an error naming the fix instead of failing
 /// obscurely at signing time, because `can_write` is what the UI asks before
 /// it offers a compose box at all.
-fn signer(home: &str) -> Result<radicle::profile::Signer, String> {
+pub(crate) fn signer(home: &str) -> Result<radicle::profile::Signer, String> {
     let keys_dir = std::path::Path::new(home).join("keys");
     let keystore = Keystore::new(&keys_dir);
 
@@ -195,7 +195,7 @@ pub fn control_socket_path(home: &str, socket: Option<&str>) -> std::path::PathB
 /// `Node::announce` subscribes to an event stream and blocks until seeds
 /// acknowledge or a timeout expires, which is the wrong shape for a
 /// synchronous FFI call that a UI thread is waiting on.
-fn announce(home: &str, socket: &str, rid: &str) -> Option<String> {
+pub(crate) fn announce(home: &str, socket: &str, rid: &str) -> Option<String> {
     use radicle::node::Handle as _;
 
     let id = parse_rid(rid).ok()?;

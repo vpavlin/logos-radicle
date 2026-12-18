@@ -134,4 +134,11 @@ std::string LocalReader::initProfile(const std::string& home, const std::string&
     return take(radicle_local_init_profile(home.c_str(), alias.c_str(), passphrase.c_str()));
 }
 
+std::string LocalReader::getChatRecord(const std::string& rid, int64_t nowMs,
+                                       const std::string& seenJson)
+{
+    return take(radicle_local_get_chat_record(m_home.c_str(), rid.c_str(), nowMs,
+                                              seenJson.c_str()));
+}
+
 } // namespace radicle

@@ -49,11 +49,17 @@ pub fn scratch_dir(name: &str) -> PathBuf {
 /// A profile with a keystore and an empty storage root. The seed is fixed
 /// rather than random so a failure reproduces identically.
 pub fn init_profile(name: &str) -> Fixture {
+    init_profile_seeded(name, [7u8; 32])
+}
+
+/// `init_profile` with a seed of the caller's choosing, for tests that need
+/// two different identities.
+pub fn init_profile_seeded(name: &str, seed: [u8; 32]) -> Fixture {
     let dir = scratch_dir(name);
     let home = Home::new(dir.join("home")).expect("could not create Radicle home");
     // No passphrase: the key is written unencrypted, which is what lets the
     // read path work with no prompt. That is a property under test.
-    let profile = Profile::init(home, Alias::new("tester"), None, Seed::new([7u8; 32]))
+    let profile = Profile::init(home, Alias::new("tester"), None, Seed::new(seed))
         .expect("could not init profile");
     Fixture { dir, profile }
 }

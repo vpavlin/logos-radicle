@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 
 namespace radicle {
@@ -65,6 +66,22 @@ public:
     /// -> {"id":"<issue id>","announced":bool[,"announceError":"…"]}
     std::string createIssue(const std::string& rid, const std::string& title,
                             const std::string& description);
+
+    // --- the `xyz.logos.chat` identity-document record ----------------------
+    // Writes an identity revision signed by this node's key; see
+    // `rust-ffi/src/chatdoc.rs` and docs/maintainers-chat.md. `nowMs` is the
+    // statement's `at`, passed in so tests and the clock agree.
+
+    /// -> {"revision","adopted":bool,"announced":bool[,"announceError"]}
+    ///    | {"unchanged":true}
+    std::string publishChatAddress(const std::string& rid, const std::string& chat,
+                                   int64_t nowMs);
+    /// Same reply. `replace` false refuses to overwrite a recorded group.
+    std::string recordChatGroup(const std::string& rid, const std::string& convoId,
+                                int64_t nowMs, bool replace);
+    /// Accept another delegate's chat-only pending revision. Same reply.
+    std::string acceptChatRevision(const std::string& rid, const std::string& revision,
+                                   int64_t nowMs);
 
 private:
     std::string m_home;

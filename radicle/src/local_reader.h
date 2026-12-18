@@ -32,6 +32,10 @@ public:
     const std::string& home() const { return m_home; }
 
     std::string listRepos(const std::string& scope, int64_t page, int64_t perPage);
+    /// The repository's verified `xyz.logos.chat` record (see
+    /// `radicle_local_get_chat_record`). Read-only, no signer.
+    std::string getChatRecord(const std::string& rid, int64_t nowMs,
+                              const std::string& seenJson);
     std::string getRepo(const std::string& rid);
     std::string listBranches(const std::string& rid);
     std::string getTree(const std::string& rid, const std::string& sha,
