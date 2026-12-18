@@ -75,6 +75,12 @@ public:
     QString localCommentOnIssue(QString rid, QString id, QString body) override;
     QString localCreateIssue(QString rid, QString title, QString description) override;
 
+    // Maintainers chat — forwards; the reconcile loop lives in the core.
+    QString chatState(QString rid) override;
+    QString chatPublishAddress(QString rid) override;
+    QString chatAcceptRevision(QString rid, QString revision) override;
+    QString chatSend(QString rid, QString text) override;
+
 protected:
     /// Publish the module's capabilities once the core module is reachable.
     void onContextReady() override;

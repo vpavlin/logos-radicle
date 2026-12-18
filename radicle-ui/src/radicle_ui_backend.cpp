@@ -282,6 +282,30 @@ QString RadicleUiBackend::localCreateIssue(QString rid, QString title, QString d
     return modules().radicle.localCreateIssue(rid, title, description);
 }
 
+// --- maintainers chat ------------------------------------------------------
+// Plain forwards, like every read. The view polls chatState while the chat
+// tab is visible; each poll is one pass of the core's reconcile loop.
+
+QString RadicleUiBackend::chatState(QString rid)
+{
+    return modules().radicle.chatState(rid);
+}
+
+QString RadicleUiBackend::chatPublishAddress(QString rid)
+{
+    return modules().radicle.chatPublishAddress(rid);
+}
+
+QString RadicleUiBackend::chatAcceptRevision(QString rid, QString revision)
+{
+    return modules().radicle.chatAcceptRevision(rid, revision);
+}
+
+QString RadicleUiBackend::chatSend(QString rid, QString text)
+{
+    return modules().radicle.chatSend(rid, text);
+}
+
 // --- lifecycle -------------------------------------------------------------
 
 void RadicleUiBackend::onContextReady()

@@ -49,9 +49,10 @@ Item {
 
     /// Positions of the detail views in the StackLayout below, named so that
     /// inserting a tab cannot silently point currentIndex at the wrong child.
-    readonly property int threadIndex: 4
-    readonly property int commitIndex: 5
-    readonly property int newIssueIndex: 6
+    readonly property int chatIndex: 4
+    readonly property int threadIndex: 5
+    readonly property int commitIndex: 6
+    readonly property int newIssueIndex: 7
 
     /// True while any detail view is covering the tabs.
     readonly property bool showingDetail: openThreadId !== "" || openCommitSha !== ""
@@ -155,6 +156,9 @@ Item {
     readonly property string openThread: openThreadId
     readonly property string openCommit: openCommitSha
 
+    /// The maintainers chat panel, for the UI specs (see composerItem).
+    readonly property var chatItem: chatTab
+
     onRidChanged: {
         tab = 0;
         loadedTabs = ({});
@@ -184,6 +188,7 @@ Item {
         commits.reset();
         issues.reset();
         patches.reset();
+        chatTab.reset();
         branchPicker.rid = rid;
         maybeLoad();
     }
@@ -466,7 +471,8 @@ Item {
                     { label: "Source",  count: -1 },
                     { label: "Commits", count: -1 },
                     { label: "Issues",  count: page.meta.issues  ? page.meta.issues.open  : -1 },
-                    { label: "Patches", count: page.meta.patches ? page.meta.patches.open : -1 }
+                    { label: "Patches", count: page.meta.patches ? page.meta.patches.open : -1 },
+                    { label: "Chat",    count: -1 }
                 ]
                 onPicked: function (i) { page.tab = i; }
             }
@@ -556,6 +562,17 @@ Item {
                 onItemActivated: function (id) {
                     page.openThreadKind = "Patches";
                     page.openThreadId = id;
+                }
+            }
+
+            // Polls (and so reconciles) only while on screen; see ChatTab.
+            ChatTab {
+                id: chatTab
+                objectName: "chatTab"
+                rid: page.rid
+                active: page.active && page.tab === page.chatIndex && !page.showingDetail
+                invoke: function (method, args, cb) {
+                    if (page.app) page.app.callSettings(method, args, cb);
                 }
             }
 

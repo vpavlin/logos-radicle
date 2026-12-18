@@ -133,6 +133,15 @@ class RadicleUi
     SLOT(QString localCommentOnIssue(QString rid, QString id, QString body))
     SLOT(QString localCreateIssue(QString rid, QString title, QString description))
 
+    // --- maintainers chat (Logos Chat; local source only) -------------------
+    // chatState is also the reconcile tick: each call runs one pass of the
+    // loop in the core (create / invite / re-invite) and returns the panel's
+    // state. See docs/maintainers-chat.md.
+    SLOT(QString chatState(QString rid))
+    SLOT(QString chatPublishAddress(QString rid))
+    SLOT(QString chatAcceptRevision(QString rid, QString revision))
+    SLOT(QString chatSend(QString rid, QString text))
+
     // Auto-synced summary of what the module can currently do, so the view can
     // show/hide the local source without an explicit round-trip on startup.
     PROP(QString capabilities="" READONLY)
